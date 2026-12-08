@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>베스콘라인 선복 확인 (호치민/태국향)</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f4f6f9; --card:#fff; --line:#e3e7ee; --text:#1f2733; --sub:#6b7686;
+  --blue:#2563eb; --blue-l:#e8f0fe; --red:#dc2626; --red-l:#fdecec;
+  --amber:#d97706; --amber-l:#fff5e1; --green:#16a34a; --green-l:#e7f7ec;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Malgun Gothic","맑은 고딕",system-ui,sans-serif}
+header{background:#14213d;color:#fff;padding:16px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{margin:0;font-size:19px}
+header .meta{color:#b9c3d6;font-size:12.5px}
+main{max-width:1200px;margin:0 auto;padding:20px 28px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.card h2 small{font-weight:normal;color:var(--sub);font-size:12px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:1fr 1fr}
+@media(max-width:1000px){.g2{grid-template-columns:1fr}}
+
+#drop{border:2px dashed #9fb0cc;border-radius:10px;padding:22px;text-align:center;cursor:pointer;background:#fafbfe;transition:.15s}
+#drop.over{background:var(--blue-l);border-color:var(--blue)}
+#drop b{color:var(--blue)}
+#drop .hint{color:var(--sub);font-size:12.5px;margin-top:4px}
+
+.settings{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end}
+.settings label{display:flex;flex-direction:column;font-size:12px;color:var(--sub);gap:3px}
+.settings input{font:inherit;font-size:13.5px;padding:5px 8px;border:1px solid #cfd6e1;border-radius:6px;color:var(--text);background:#fff}
+.settings input[type=number]{width:90px}
+button{font:inherit;font-size:13px;padding:6px 12px;border-radius:6px;border:1px solid #cfd6e1;background:#fff;cursor:pointer;color:var(--text)}
+button:hover{background:#f0f3f8}
+
+.verdict{border-radius:12px;padding:22px 26px;margin-bottom:16px;display:flex;align-items:center;gap:22px;flex-wrap:wrap;border:1px solid}
+.verdict.red{background:var(--red-l);border-color:#f3b9b9}
+.verdict.amber{background:var(--amber-l);border-color:#f4d39a}
+.verdict.green{background:var(--green-l);border-color:#a9e0bb}
+.verdict .icon{font-size:40px;line-height:1}
+.verdict .ttl{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.verdict.red .ttl{color:var(--red)} .verdict.amber .ttl{color:var(--amber)} .verdict.green .ttl{color:var(--green)}
+.verdict .desc{font-size:14px;color:#3b4554;margin-top:2px}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi .l{color:var(--sub);font-size:12.5px}
+.kpi .v{font-size:28px;font-weight:700;margin-top:2px;letter-spacing:-.5px}
+.kpi .v small{font-size:14px;font-weight:600;color:var(--sub);margin-left:3px}
+.kpi .s{font-size:12px;color:var(--sub);margin-top:2px}
+
+.gauge{height:22px;background:#eef1f6;border-radius:11px;position:relative;overflow:hidden;margin:6px 0 4px}
+.gauge .fill{position:absolute;height:100%;border-radius:11px;transition:width .3s}
+.gauge .limit{position:absolute;top:0;bottom:0;width:2px;background:#111}
+.gauge-lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
+
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:#f6f8fb;position:sticky;top:0;z-index:1;font-weight:600;color:#3b4554}
+td.n,th.n{text-align:right}
+tr.over td{background:#fff3f3}
+tr:hover td{background:#f5f8ff}
+.tbl-wrap{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.badge{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11.5px;font-weight:600;margin-right:3px}
+.b-over{background:#fbd0d0;color:#a61b1b}
+.b-in{background:#d9f2e1;color:#11743a}
+.muted{color:var(--sub)}
+.empty{padding:40px;text-align:center;color:var(--sub)}
+.podbar{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13px}
+.podbar .nm{width:70px;font-weight:600}
+.podbar .bar{flex:1;height:16px;background:#eef1f6;border-radius:8px;overflow:hidden}
+.podbar .bar div{height:100%;background:var(--blue);border-radius:8px}
+.podbar .val{min-width:210px;text-align:right;color:var(--sub)}
+details summary{cursor:pointer;font-weight:600;font-size:15px}
+details[open] summary{margin-bottom:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>베스콘라인 선복 확인 — 호치민/태국향</h1>
+  <span class="meta" id="hdrMeta">BK LIST 엑셀을 올리면 한도 초과 여부를 바로 확인합니다.</span>
+</header>
+<main>
+
+<div class="card">
+  <div id="drop">
+    <div><b>BK LIST 엑셀(.xls / .xlsx)</b>을 여기로 끌어다 놓거나 클릭해서 선택하세요</div>
+    <div class="hint">시스템에서 받은 BK LIST 양식 그대로 사용 · 파일은 이 화면에서만 읽고 어디에도 저장·전송하지 않습니다</div>
+  </div>
+  <input type="file" id="file" accept=".xls,.xlsx" style="display:none">
+</div>
+
+<div class="card">
+  <h2>확인 조건 <small>지정 기간(ETD) 중 호치민/태국향 전체 부킹이 한도 TEU 미만인지 확인</small></h2>
+  <div class="settings">
+    <label>기간 시작 (ETD)<input type="date" id="sStart"></label>
+    <label>기간 종료 (ETD)<input type="date" id="sEnd"></label>
+    <label>한도 (TEU 미만)<input type="number" id="sLimit" min="1" step="1" value="200"></label>
+    <button id="btnAutoMonth" title="올린 데이터에서 가장 많은 ETD 월로 기간 설정">데이터 월로 기간 맞춤</button>
+  </div>
+</div>
+
+<div id="content"><div class="card empty">아직 불러온 BK LIST가 없습니다. 위에 엑셀 파일을 올려주세요.</div></div>
+
+</main>
+
+<script>
+(function(){
+'use strict';
+const WARN = 0.9;   // 한도의 90% 이상이면 주의
+const FIELD_MAP = {
+  bk:'B/K No', size:'Cntr Type & Size', teu:'TEU', c20:'C20', c40:'C40', c45:'C45',
+  svc:'SVC', vsl:'VSL', voy:'VOY', pol:'POL', pod:'POD', etd:'ETD', status:'Status',
+  shipper:'Org Shipper', updateDate:'Update Date'
+};
+// 엑셀 C20 = 20', C40 = 40', C45 = 40HC
+const SZ = [['q20',"20'"],['q40',"40'"],['qhc','40HC']];
+
+let rows = [], fileName = '', excelTotal = null;
+const set = { start:'', end:'', limit:200 };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const num = v => { const n = parseFloat(String(v).replace(/,/g,'')); return isNaN(n)?0:n; };
+const fmt = n => (Math.round(n*10)/10).toLocaleString('ko-KR');
+const qZero = () => ({q20:0, q40:0, qhc:0});
+const qAdd = (a, b) => { SZ.forEach(([f]) => a[f] += (b[f]||0)); return a; };
+const qSum = q => q.q20 + q.q40 + q.qhc;
+function qtyTxt(q){ const t = SZ.filter(([f]) => q[f]).map(([f,l]) => `${l} ${fmt(q[f])}`); return t.length ? t.join(' · ') : '-'; }
+function normDate(v){
+  if(v===''||v==null) return '';
+  if(typeof v === 'number'){
+    if(v > 19000000 && v < 30000000){ const s=String(Math.floor(v)); return s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8); }
+    const d = XLSX.SSF.parse_date_code(v); if(!d) return '';
+    return d.y+'-'+pad(d.m)+'-'+pad(d.d);
+  }
+  const m = String(v).trim().match(/(\d{4})[-./]?(\d{1,2})[-./]?(\d{1,2})/);
+  return m ? m[1]+'-'+pad(m[2])+'-'+pad(m[3]) : '';
+}
+const isTarget = r => (r.status==='Y' || r.status==='') && !!r.etd
+  && (!set.start || r.etd >= set.start) && (!set.end || r.etd <= set.end);
+
+/* ---------- 엑셀 읽기 ---------- */
+async function parseFile(file){
+  const wb = XLSX.read(await file.arrayBuffer(), {type:'array'});
+  const out = []; let total = null;
+  for(const sn of wb.SheetNames){
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sn], {header:1, raw:true, defval:''});
+    const hi = aoa.findIndex(r => r.some(c => String(c).trim().toUpperCase()==='B/K NO'));
+    if(hi < 0) continue;
+    const head = aoa[hi].map(c => String(c).trim().toUpperCase());
+    const idx = {};
+    for(const [k,name] of Object.entries(FIELD_MAP)) idx[k] = head.indexOf(name.toUpperCase());
+    for(let i=hi+1;i<aoa.length;i++){
+      const a = aoa[i];
+      const g = k => idx[k] >= 0 ? a[idx[k]] : '';
+      const bk = String(g('bk')).trim(); if(!bk) continue;
+      const BK = bk.toUpperCase();
+      // 하단 합계행(TOTAL/COC/SOC)은 부킹이 아님 → TOTAL TEU만 대조용으로 보관
+      if(BK === 'TOTAL'){ total = (total||0) + num(g('teu')); continue; }
+      if(['COC','SOC','SUM','합계','소계'].includes(BK)) continue;
+      if(!String(g('pod')).trim() && !String(g('vsl')).trim() && !normDate(g('etd'))) continue;
+      const q = {q20:num(g('c20')), q40:num(g('c40')), qhc:num(g('c45'))};
+      out.push({
+        bk, size:String(g('size')).trim(), teu: num(g('teu')) || (q.q20 + 2*q.q40 + 2*q.qhc), ...q,
+        svc:String(g('svc')).trim(), vsl:String(g('vsl')).trim(), voy:String(g('voy')).trim(),
+        pol:String(g('pol')).trim().toUpperCase(), pod:String(g('pod')).trim().toUpperCase(),
+        etd:normDate(g('etd')), status:String(g('status')).trim().toUpperCase(),
+        shipper:String(g('shipper')).trim(), updateDate:normDate(g('updateDate'))
+      });
+    }
+  }
+  return { rows: out, total };
+}
+
+async function handleFile(file){
+  if(!file) return;
+  if(typeof XLSX === 'undefined'){ alert('엑셀 읽기 라이브러리(SheetJS)를 불러오지 못했습니다. 인터넷 연결(cdn.sheetjs.com 접속)을 확인해 주세요.'); return; }
+  try{
+    const r = await parseFile(file);
+    if(!r.rows.length){ alert(`'${file.name}' 에서 'B/K No' 헤더가 있는 BK LIST를 찾지 못했습니다.`); return; }
+    rows = r.rows; excelTotal = r.total; fileName = file.name;
+    autoMonth();
+  }catch(e){ alert(`'${file.name}' 읽기 실패: ${e.message}`); }
+}
+
+function autoMonth(){
+  const cnt = {};
+  rows.forEach(r => { if(r.etd) cnt[r.etd.slice(0,7)] = (cnt[r.etd.slice(0,7)]||0) + 1; });
+  const ym = Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+  if(ym){
+    const [y,m] = ym[0].split('-').map(Number);
+    set.start = `${y}-${pad(m)}-01`;
+    set.end = `${y}-${pad(m)}-${pad(new Date(y, m, 0).getDate())}`;
+    $('sStart').value = set.start; $('sEnd').value = set.end;
+  }
+  render();
+}
+
+/* ---------- 화면 ---------- */
+function render(){
+  if(!rows.length){ $('content').innerHTML = '<div class="card empty">아직 불러온 BK LIST가 없습니다. 위에 엑셀 파일을 올려주세요.</div>'; return; }
+  $('hdrMeta').textContent = `불러온 파일: ${fileName} · 전체 ${rows.length}건`;
+
+  const L = set.limit;
+  const tgt = rows.filter(isTarget).sort((a,b) => a.etd.localeCompare(b.etd) || a.bk.localeCompare(b.bk));
+  let cum = 0;
+  tgt.forEach(r => { cum += r.teu; r.cum = cum; r.over = cum >= L; });
+  const total = cum;
+  const totQ = tgt.reduce((a,r) => qAdd(a, r), qZero());
+  const state = total >= L ? 'red' : (total >= L*WARN ? 'amber' : 'green');
+  const needCut = Math.max(0, total - L + 1);
+  const remain = Math.max(0, L - 1 - total);
+  const fileTeu = rows.reduce((a,r)=>a+r.teu,0);
+  const check = excelTotal == null ? `파일 전체 ${fmt(fileTeu)}TEU`
+    : Math.abs(excelTotal - fileTeu) < 0.01 ? `엑셀 TOTAL ${fmt(excelTotal)}TEU와 일치 ✓`
+    : `<span style="color:var(--red)">엑셀 TOTAL ${fmt(excelTotal)}TEU ≠ 읽은 합계 ${fmt(fileTeu)}TEU</span>`;
+  const period = `${set.start||'처음'} ~ ${set.end||'끝'}`;
+
+  let h = '';
+  /* 판정 */
+  h += `<div class="verdict ${state}">
+    <div class="icon">${state==='red'?'⛔':state==='amber'?'⚠️':'✅'}</div>
+    <div>
+      <div class="ttl">${state==='red' ? `한도 초과 — ${fmt(total)} / ${fmt(L)} TEU` : state==='amber' ? `한도 임박 — ${fmt(total)} / ${fmt(L)} TEU` : `한도 이내 — ${fmt(total)} / ${fmt(L)} TEU`}</div>
+      <div class="desc">${state==='red'
+        ? `${esc(period)} 선적분이 ${fmt(L)}TEU 미만 기준을 넘었습니다. 추가 부킹은 받지 말고, ${fmt(needCut)}TEU 이상 줄여야 합니다.`
+        : `${esc(period)} 선적분 기준 ${fmt(remain)}TEU까지 추가할 수 있습니다 (${fmt(L)}TEU 미만 유지).`}</div>
+    </div>
+  </div>`;
+
+  /* 요약 */
+  h += `<div class="kpis">
+    <div class="kpi"><div class="l">대상 부킹 (${esc(period)})</div><div class="v">${tgt.length}<small>건</small></div><div class="s"><b>${qtyTxt(totQ)}</b> (총 ${fmt(qSum(totQ))}대)</div></div>
+    <div class="kpi"><div class="l">현재 부킹 TEU</div><div class="v">${fmt(total)}<small>/ ${fmt(L)}</small></div><div class="s">${check}</div></div>
+    <div class="kpi"><div class="l">${needCut>0?'감축 필요':'남은 선복'}</div><div class="v" style="color:${needCut>0?'var(--red)':'var(--green)'}">${fmt(needCut>0?needCut:remain)}<small>TEU</small></div><div class="s">${fmt(L)}TEU 미만 기준</div></div>
+    <div class="kpi"><div class="l">사용률</div><div class="v">${fmt(total/L*100)}<small>%</small></div>
+      <div class="gauge"><div class="fill" style="width:${Math.min(100,total/(L*1.5)*100)}%;background:${{red:'var(--red)',amber:'var(--amber)',green:'var(--green)'}[state]}"></div><div class="limit" style="left:${100/1.5}%"></div></div>
+      <div class="gauge-lbl"><span>0</span><span>한도 ${fmt(L)}</span><span>${fmt(L*1.5)}</span></div></div>
+  </div>`;
+
+  /* POD별 / 항차별 */
+  const byPod = {}, byVsl = {};
+  tgt.forEach(r => {
+    const p = byPod[r.pod] = byPod[r.pod] || {teu:0, n:0, q:qZero()}; p.teu += r.teu; p.n++; qAdd(p.q, r);
+    const k = r.vsl+' '+r.voy;
+    const v = byVsl[k] = byVsl[k] || {vsl:r.vsl, voy:r.voy, etd:r.etd, pol:new Set(), pods:{}, teu:0, n:0, q:qZero()};
+    v.pol.add(r.pol); v.pods[r.pod] = (v.pods[r.pod]||0) + r.teu; v.teu += r.teu; v.n++; qAdd(v.q, r);
+    if(r.etd < v.etd) v.etd = r.etd;
+  });
+  const pods = Object.entries(byPod).sort((a,b)=>b[1].teu-a[1].teu);
+  const maxPod = Math.max(1, ...pods.map(p=>p[1].teu));
+  const vsls = Object.values(byVsl).sort((a,b)=>a.etd.localeCompare(b.etd));
+  let c2 = 0; vsls.forEach(v => { c2 += v.teu; v.cum = c2; });
+
+  h += `<div class="grid g2">
+    <div class="card"><h2>POD별 TEU</h2>
+      ${pods.length ? pods.map(([k,v]) => `<div class="podbar"><span class="nm">${esc(k)}</span><div class="bar"><div style="width:${v.teu/maxPod*100}%"></div></div><span class="val">${fmt(v.teu)} TEU · ${qtyTxt(v.q)} · ${v.n}건</span></div>`).join('') : '<div class="muted">대상 부킹 없음</div>'}
+    </div>
+    <div class="card"><h2>항차별 현황 <small>선적일 순 · 누적 TEU</small></h2>
+      <div class="tbl-wrap" style="max-height:340px"><table>
+        <thead><tr><th>ETD</th><th>VSL / VOY</th><th>POL</th><th>POD</th><th class="n">TEU</th><th class="n">누적</th></tr></thead><tbody>
+        ${vsls.map(v => `<tr class="${v.cum>=L?'over':''}"><td>${esc(v.etd)}</td><td><b>${esc(v.vsl)}</b> ${esc(v.voy)}</td><td>${esc([...v.pol].join(','))}</td><td>${Object.entries(v.pods).map(([p,t])=>`${esc(p)} ${fmt(t)}`).join(' · ')}</td><td class="n">${fmt(v.teu)}</td><td class="n"><b>${fmt(v.cum)}</b></td></tr>`).join('') || '<tr><td colspan="6" class="muted">대상 없음</td></tr>'}
+        </tbody></table></div>
+    </div>
+  </div>`;
+
+  /* 부킹 목록 (접힘) */
+  h += `<div class="card"><details><summary>부킹 목록 보기 (${tgt.length}건 · ${fmt(total)} TEU)</summary>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>구분</th><th>B/K No</th><th>ETD</th><th>VSL</th><th>VOY</th><th>POL</th><th>POD</th><th class="n">20'</th><th class="n">40'</th><th class="n">40HC</th><th class="n">TEU</th><th class="n">누적</th><th>Cntr Type &amp; Size</th><th>화주담당</th><th>최종수정일</th></tr></thead><tbody>
+      ${tgt.map(r => `<tr class="${r.over?'over':''}"><td>${r.over?'<span class="badge b-over">초과분</span>':'<span class="badge b-in">한도내</span>'}</td><td>${esc(r.bk)}</td><td>${esc(r.etd)}</td><td>${esc(r.vsl)}</td><td>${esc(r.voy)}</td><td>${esc(r.pol)}</td><td><b>${esc(r.pod)}</b></td><td class="n">${r.q20||''}</td><td class="n">${r.q40||''}</td><td class="n">${r.qhc||''}</td><td class="n">${fmt(r.teu)}</td><td class="n">${fmt(r.cum)}</td><td><b>${esc(r.size)}</b></td><td>${esc(r.shipper)}</td><td>${esc(r.updateDate)}</td></tr>`).join('')}
+      </tbody></table></div>
+    <div class="muted" style="font-size:12px;margin-top:6px">※ 초과분: ETD 순으로 TEU를 누적했을 때 한도에 닿는 시점 이후 부킹</div>
+  </details></div>`;
+
+  $('content').innerHTML = h;
+}
+
+/* ---------- 이벤트 ---------- */
+const drop = $('drop'), file = $('file');
+drop.onclick = () => file.click();
+file.onchange = () => { handleFile(file.files[0]); file.value = ''; };
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => { if(!drop.contains(e.target)){ e.preventDefault(); handleFile(e.dataTransfer.files[0]); } });
+
+$('sStart').onchange = () => { set.start = $('sStart').value; render(); };
+$('sEnd').onchange = () => { set.end = $('sEnd').value; render(); };
+$('sLimit').onchange = () => { set.limit = num($('sLimit').value) || 200; render(); };
+$('btnAutoMonth').onclick = () => { if(rows.length) autoMonth(); };
+})();
+</script>
+</body>
+</html>
